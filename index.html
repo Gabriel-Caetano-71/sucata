@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Gestão de Sucata</title>
+<meta name="claude:search" content="Aplicativo de gestão para negócio de compra e venda de sucata. Registra compras e vendas por quilo, despesas e mostra o lucro líquido, com histórico por pessoa e exportação para CSV. Visual em azul-marinho, cinza, verde e vermelho.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12294a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sucata">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#12294a;--bg:#eef1f5;--card:#fff;--ink:#1b2430;--mut:#5d6b7d;--line:#d5dce5;--green:#17883f;--red:#c93636;--gbg:#e3f4ea;--rbg:#fbe6e6;--field:#fff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--navy:#7fa6dd;--bg:#0f1722;--card:#18222f;--ink:#e8edf3;--mut:#9aa8b9;--line:#2c3a4b;--green:#4cc27a;--red:#ff7676;--gbg:#14301f;--rbg:#3a1c1c;--field:#101925;color-scheme:dark}}
+:root[data-theme="dark"]{--navy:#7fa6dd;--bg:#0f1722;--card:#18222f;--ink:#e8edf3;--mut:#9aa8b9;--line:#2c3a4b;--green:#4cc27a;--red:#ff7676;--gbg:#14301f;--rbg:#3a1c1c;--field:#101925;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Barlow,system-ui,Arial,sans-serif}
+header{background:#12294a;color:#fff;padding:14px 16px 0}
+header h1{margin:0 0 10px;font:700 26px 'Barlow Condensed',Barlow,sans-serif;letter-spacing:.3px}
+nav{display:flex;gap:6px;overflow-x:auto}
+nav button{flex:1 0 auto;min-height:52px;padding:0 18px;border:0;border-radius:12px 12px 0 0;background:transparent;color:#bcd0ea;font:600 17px Barlow,sans-serif;cursor:pointer}
+nav button.on{background:var(--bg);color:#12294a}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) nav button.on{color:var(--ink)}}
+main{max-width:1000px;margin:0 auto;padding:18px 14px 60px}
+section{display:none}section.on{display:block}
+h2{font:700 24px 'Barlow Condensed',Barlow,sans-serif;margin:0 0 14px;color:var(--navy)}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px}
+.seg{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.seg button{flex:1;min-width:110px;min-height:56px;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;font:600 18px Barlow,sans-serif;cursor:pointer}
+.seg button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .seg button.on{color:#0f1722}}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-bottom:16px}
+.k{background:var(--card);border:1px solid var(--line);border-left:8px solid var(--navy);border-radius:14px;padding:16px}
+.k small{color:var(--mut);font-weight:600;font-size:15px}
+.k b{display:block;font:700 34px 'Barlow Condensed',Barlow,sans-serif;margin-top:2px;word-break:break-word}
+.k.g{border-left-color:var(--green)}.k.g b{color:var(--green)}
+.k.r{border-left-color:var(--red)}.k.r b{color:var(--red)}
+.k.big{background:var(--navy);border-color:var(--navy);color:#fff}.k.big small{color:#c9d8ee}.k.big b{color:#fff}
+.k.big.neg b{color:#ffb4b4}.k.big.pos b{color:#8be3ae}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+label{display:block;font-weight:600;font-size:15px;color:var(--mut);margin-bottom:4px}
+input,select,textarea{width:100%;min-height:52px;padding:10px 12px;border:2px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);font:500 18px Barlow,sans-serif}
+textarea{min-height:80px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid #3b82f6;outline-offset:1px}
+.total{margin-top:16px;padding:16px;border-radius:12px;display:flex;justify-content:space-between;align-items:center;font-weight:600;background:var(--rbg);color:var(--red)}
+.total.venda{background:var(--gbg);color:var(--green)}
+.total b{font:700 34px 'Barlow Condensed',Barlow,sans-serif}
+.btn{min-height:58px;padding:0 26px;border:0;border-radius:12px;background:var(--green);color:#fff;font:700 19px Barlow,sans-serif;cursor:pointer;margin-top:16px;width:100%}
+.btn.red{background:var(--red)}.btn.gray{background:var(--navy);width:auto;margin:0}
+.btn.sm{min-height:44px;font-size:16px;padding:0 14px;width:auto;margin:0}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:14px}
+.bar>div{flex:1;min-width:160px}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:760px;font-size:16px}
+th{text-align:left;color:var(--mut);font-weight:600;padding:10px 8px;border-bottom:2px solid var(--line);white-space:nowrap}
+td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.tag{display:inline-block;padding:2px 10px;border-radius:99px;font-weight:600;font-size:14px}
+.tag.compra{background:var(--rbg);color:var(--red)}.tag.venda{background:var(--gbg);color:var(--green)}.tag.despesa{background:var(--line);color:var(--ink)}
+.pos{color:var(--green);font-weight:700}.neg{color:var(--red);font-weight:700}
+.x{border:0;background:none;color:var(--mut);font-size:22px;cursor:pointer;min-width:40px;min-height:40px}
+.empty{padding:26px;text-align:center;color:var(--mut)}
+.quick{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.quick button{min-height:48px;padding:0 16px;border:2px solid var(--line);border-radius:99px;background:var(--card);color:var(--ink);font:600 16px Barlow,sans-serif;cursor:pointer}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#12294a;color:#fff;padding:14px 22px;border-radius:12px;font-weight:600;display:none;z-index:9}
+.tag.acerto{background:var(--line);color:var(--navy)}
+.alert{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:14px 16px;border-radius:12px;margin-bottom:14px;background:var(--card);border:2px solid var(--navy);font-weight:600}
+.alert.hot{background:var(--rbg);border-color:var(--red);color:var(--red)}
+.lem{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-left:8px solid var(--navy);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.lem.urg{border-left-color:var(--red)}.lem.ok{opacity:.6}.lem.ok b{text-decoration:line-through}
+/* responsivo */
+header{position:sticky;top:0;z-index:10}
+nav{scrollbar-width:none;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}
+nav::-webkit-scrollbar{display:none}
+nav button{scroll-snap-align:start}
+#offline{display:none;margin-left:8px;vertical-align:middle;padding:3px 10px;border-radius:99px;background:#c93636;color:#fff;font:600 13px Barlow,sans-serif;letter-spacing:0}
+body.off #offline{display:inline-block}
+#login{position:fixed;inset:0;z-index:30;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:20px;padding-top:calc(20px + env(safe-area-inset-top,0px))}
+#login .panel{width:100%;max-width:400px;margin:0}
+#login h1{font:700 28px 'Barlow Condensed',Barlow,sans-serif;color:var(--navy);margin:0 0 4px}
+#login .lnk{background:none;border:0;color:var(--navy);font:600 16px Barlow,sans-serif;text-decoration:underline;cursor:pointer;margin-top:14px;min-height:44px}
+#lMsg{min-height:22px;margin:12px 0 0;font-weight:600;color:var(--red)}
+body.logado #login{display:none}
+.cancel{width:100%!important;margin-top:10px!important;background:var(--mut)!important}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+td.ac{white-space:nowrap}
+@media (max-width:640px){
+ body{font-size:16px}
+ header{padding:10px 10px 0}
+ header h1{font-size:22px;margin-bottom:8px}
+ nav button{min-height:46px;padding:0 14px;font-size:15px}
+ main{padding:14px 10px 60px}
+ .panel{padding:14px;border-radius:12px}
+ h2{font-size:22px}
+ .grid{grid-template-columns:1fr;gap:12px}
+ .seg button{min-width:0;min-height:50px;font-size:16px}
+ .cards{grid-template-columns:1fr 1fr;gap:10px}
+ .k{padding:12px;border-left-width:6px;min-width:0}
+ .k small{font-size:13px}
+ .k b{font-size:24px}
+ .k.big{grid-column:1/-1}.k.big b{font-size:30px}
+ .total{flex-wrap:wrap;gap:4px}.total b{font-size:28px}
+ .acts .btn{flex:1 1 100%}
+ .alert .btn{width:100%}
+ .lem>div:last-child{width:100%;justify-content:space-between}
+ .lem .btn.sm{flex:1}
+ table.rsp{min-width:0!important}
+ table.rsp thead{display:none}
+ table.rsp tr{display:block;border:1px solid var(--line);border-radius:12px;padding:6px 12px;margin-bottom:10px;background:var(--card)}
+ table.rsp td{display:flex;justify-content:space-between;align-items:baseline;gap:12px;border:0;padding:6px 0;text-align:right}
+ table.rsp td[data-l]::before{content:attr(data-l);color:var(--mut);font-weight:600;font-size:14px;text-align:left;flex-shrink:0}
+ table.rsp td.ac{justify-content:flex-end;border-top:1px solid var(--line);margin-top:4px}
+ table.rsp td.empty{display:block;text-align:center}
+}
+</style>
+</head>
+<body>
+<header>
+<h1>Gestão de Sucata<span id="offline">Sem internet · funcionando</span></h1>
+<nav id="nav">
+<button data-t="resumo" class="on">Resumo</button>
+<button data-t="mov">Nova movimentação</button>
+<button data-t="desp">Despesas gerais</button>
+<button data-t="ac">Acerto de sociedade</button>
+<button data-t="lem">Lembretes</button>
+<button data-t="hist">Histórico e pessoas</button>
+</nav>
+</header>
+<main>
+
+<section id="resumo" class="on">
+<h2>Resumo do negócio</h2>
+<div id="atualiza"></div><div id="alerta"></div>
+<div class="seg" id="perio">
+<button data-p="hoje">Hoje</button><button data-p="semana">Esta semana</button><button data-p="mes">Este mês</button><button data-p="todos" class="on">Todos</button>
+</div>
+<div class="cards">
+<div class="k r"><small>Total gasto em compras</small><b id="kCompra">R$ 0,00</b></div>
+<div class="k r"><small>Total de despesas</small><b id="kDesp">R$ 0,00</b></div>
+<div class="k g"><small>Total vendido</small><b id="kVenda">R$ 0,00</b></div>
+<div class="k big" id="kLucroBox"><small>Lucro líquido real</small><b id="kLucro">R$ 0,00</b></div>
+</div>
+<div class="panel"><small style="color:var(--mut)">Lucro líquido = vendas − compras − despesas gerais − despesas extras das operações. Quantidade em estoque (compras − vendas) por material:</small>
+<div class="wrap"><table class="rsp" style="min-width:420px"><thead><tr><th>Material</th><th>Comprado (kg)</th><th>Vendido (kg)</th><th>Saldo (kg)</th></tr></thead><tbody id="estoque"></tbody></table></div></div>
+</section>
+
+<section id="mov">
+<h2>Nova movimentação</h2>
+<div class="panel">
+<div class="seg" id="tipoSeg">
+<button data-v="compra" class="on">Compra de material</button><button data-v="venda">Venda de material</button>
+</div>
+<div class="grid">
+<div><label for="mData">Data</label><input type="date" id="mData"></div>
+<div><label for="mMat">Tipo de material</label>
+<select id="mMat"><option>Ferro</option><option>Cobre</option><option>Alumínio</option><option>Papelão</option><option>Plástico</option><option>Outros</option></select></div>
+<div><label for="mPeso">Peso (kg)</label><input type="number" id="mPeso" inputmode="decimal" min="0" step="0.01" placeholder="0,00"></div>
+<div><label for="mKg">Valor por kg (R$)</label><input type="number" id="mKg" inputmode="decimal" min="0" step="0.01" placeholder="0,00"></div>
+<div><label for="mPessoa" id="lPessoa">Quem fez a compra / fornecedor</label><input type="text" id="mPessoa" list="pessoas" placeholder="Ex.: Fulano" autocomplete="off"></div>
+<div><label for="mExtra">Despesas extras da operação (R$)</label><input type="number" id="mExtra" inputmode="decimal" min="0" step="0.01" placeholder="Frete, combustível, ajudante"></div>
+</div>
+<div style="margin-top:14px"><label for="mObs">Observações</label><textarea id="mObs" placeholder="Opcional"></textarea></div>
+<div class="total" id="mTotalBox"><span>Valor total</span><b id="mTotal">R$ 0,00</b></div>
+<button class="btn" id="salvarMov">Salvar compra</button>
+<button class="btn gray cancel" data-k="mov" hidden>Cancelar edição</button>
+</div>
+</section>
+
+<section id="desp">
+<h2>Despesas gerais</h2>
+<div class="panel">
+<label>Atalhos rápidos</label>
+<div class="quick" id="quick"><button>Combustível</button><button>Almoço</button><button>Manutenção</button><button>Energia</button><button>Ajudante</button><button>Outros</button></div>
+<div class="grid">
+<div><label for="dData">Data</label><input type="date" id="dData"></div>
+<div><label for="dDesc">Descrição</label><input type="text" id="dDesc" placeholder="Ex.: Combustível"></div>
+<div><label for="dVal">Valor (R$)</label><input type="number" id="dVal" inputmode="decimal" min="0" step="0.01" placeholder="0,00"></div>
+<div><label for="dPessoa">Quem gastou</label><input type="text" id="dPessoa" list="pessoas" placeholder="Opcional" autocomplete="off"></div>
+</div>
+<button class="btn red" id="salvarDesp">Salvar despesa</button>
+<button class="btn gray cancel" data-k="desp" hidden>Cancelar edição</button>
+</div>
+<div class="panel"><b>Últimas despesas</b><div class="wrap"><table class="rsp" style="min-width:420px"><tbody id="ultDesp"></tbody></table></div></div>
+</section>
+
+<section id="ac">
+<h2>Acerto de sociedade / rateio</h2>
+<div class="panel"><div class="grid">
+<div><label for="aDesc">Descrição / lote</label><input id="aDesc" placeholder="Ex.: Lote de cobre"></div>
+<div><label for="aData">Data</label><input type="date" id="aData"></div>
+<div><label for="aSocio">Nome do sócio</label><input id="aSocio" placeholder="Sócio"></div>
+<div><label for="aCompra">Valor da compra (R$)</label><input type="number" id="aCompra" inputmode="decimal" min="0" step="0.01"></div>
+<div><label for="aPgC">Quem pagou a compra</label><select id="aPgC"><option value="pai">Meu pai</option><option value="socio">Sócio</option></select></div>
+<div><label for="aDesp">Valor das despesas (R$)</label><input type="number" id="aDesp" inputmode="decimal" min="0" step="0.01"></div>
+<div><label for="aPgD">Quem pagou as despesas</label><select id="aPgD"><option value="pai">Meu pai</option><option value="socio">Sócio</option></select></div>
+<div><label for="aVenda">Valor total da venda (R$)</label><input type="number" id="aVenda" inputmode="decimal" min="0" step="0.01"></div>
+<div><label for="aRec">Quem recebeu o dinheiro da venda</label><select id="aRec"><option value="pai">Meu pai</option><option value="socio">Sócio</option></select></div>
+<div><label for="aPct">Lucro do Meu pai (%)</label><input type="number" id="aPct" inputmode="decimal" min="0" max="100" value="50"></div>
+</div></div>
+<div class="cards">
+<div class="k big pos" id="aLucroBox"><small>Lucro líquido real</small><b id="aLucro">R$ 0,00</b></div>
+<div class="k g"><small id="aPaiL">Lucro do Meu pai</small><b id="aPai">R$ 0,00</b></div>
+<div class="k g"><small id="aSocL">Lucro do sócio</small><b id="aSoc">R$ 0,00</b></div>
+</div>
+<div class="total venda" id="aTransf"><span id="aTransfT">Nada a transferir</span><b id="aTransfV">R$ 0,00</b></div>
+<div class="panel" style="margin-top:16px"><label for="aResumo">Resumo para conferir com o sócio</label>
+<textarea id="aResumo" readonly style="min-height:230px"></textarea>
+<div class="acts" style="margin-top:14px">
+<button class="btn gray" id="copiar">Copiar resumo</button>
+<a class="btn gray" id="aWa" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;text-decoration:none">Abrir no WhatsApp</a></div>
+<button class="btn" id="salvarAc">Salvar acerto no histórico</button>
+<button class="btn gray cancel" data-k="ac" hidden>Cancelar edição</button>
+<p style="color:var(--mut);font-size:15px;margin:10px 0 0">O acerto fica no histórico e não entra nos totais do Resumo. Se o dinheiro da venda ficou com o sócio, o cálculo inverte a transferência.</p></div>
+</section>
+
+<section id="lem">
+<h2>Lembretes e pendências</h2>
+<div class="panel"><div class="grid">
+<div><label for="lDesc">O que fazer / quem pagar</label><input id="lDesc" placeholder="Ex.: Pagar Fulano"></div>
+<div><label for="lVal">Valor (opcional, R$)</label><input type="number" id="lVal" inputmode="decimal" min="0" step="0.01"></div>
+<div><label for="lData">Data prevista</label><input type="date" id="lData"></div>
+<div><label for="lPri">Prioridade</label><select id="lPri"><option value="n">Normal</option><option value="u">Urgente</option></select></div>
+</div><button class="btn" id="addLem">Adicionar lembrete</button>
+<button class="btn gray cancel" data-k="lem" hidden>Cancelar edição</button></div>
+<h2>Pendentes</h2><div id="lemP"></div>
+<h2 style="margin-top:22px">Concluídos</h2><div id="lemC"></div>
+</section>
+
+<div id="modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20;align-items:center;justify-content:center;padding:20px"><div class="panel" style="max-width:380px;margin:0"><p id="mMsg" style="font-weight:600;font-size:19px;margin-top:0"></p><div style="display:flex;gap:10px"><button class="btn gray" id="mNao" style="flex:1;background:var(--mut)">Cancelar</button><button class="btn red" id="mSim" style="flex:1;margin:0">Confirmar</button></div></div></div>
+
+<section id="hist">
+<h2>Histórico e relatório por pessoa</h2>
+<div class="panel">
+<div class="bar">
+<div><label for="fNome">Buscar por pessoa</label><input type="text" id="fNome" list="pessoas" placeholder="Ex.: Fulano" autocomplete="off"></div>
+<div><label for="fTipo">Tipo</label><select id="fTipo"><option value="">Tudo</option><option value="compra">Compras</option><option value="venda">Vendas</option><option value="despesa">Despesas</option><option value="acerto">Acertos</option></select></div>
+</div>
+<div class="cards" id="pessoaCards"></div>
+<div class="wrap"><table class="rsp">
+<thead><tr><th>Data</th><th>Tipo</th><th>Material</th><th>Peso</th><th>Responsável</th><th>Valor</th><th>Extras</th><th>Resultado</th><th></th></tr></thead>
+<tbody id="tbody"></tbody></table></div>
+<div class="acts" style="margin-top:16px">
+<button class="btn gray" id="csv">Exportar para Excel (CSV)</button>
+<button class="btn gray" id="bkp">Baixar backup (JSON)</button>
+<button class="btn gray" id="imp">Importar backup (JSON)</button>
+<input type="file" id="impF" accept=".json,application/json" hidden>
+<button class="btn gray" id="limpar" style="background:var(--red)">Apagar tudo</button>
+<button class="btn gray" id="sair" style="background:var(--mut)">Sair da conta</button>
+</div>
+<p style="color:var(--mut);font-size:15px;margin:12px 0 0" id="saveNote">Os dados ficam salvos neste navegador.</p>
+</div>
+</section>
+</main>
+<div id="login"><div class="panel">
+<h1>Gestão de Sucata</h1>
+<p style="color:var(--mut);margin:0 0 16px">Entre com a conta que recebeu.</p>
+<form id="lForm">
+<label for="lEmail">E-mail</label><input type="email" id="lEmail" autocomplete="username" inputmode="email" autocapitalize="off" required>
+<div style="height:12px"></div>
+<label for="lSenha">Senha</label><input type="password" id="lSenha" autocomplete="current-password" required>
+<button class="btn" id="lBtn" type="submit">Entrar</button>
+</form>
+<button class="lnk" id="lEsqueci" type="button">Esqueci minha senha</button>
+<p id="lMsg">Carregando…</p>
+</div></div>
+<datalist id="pessoas"></datalist>
+<div class="toast" id="toast"></div>
+
+<script>
+const KEY='sucata_v1';
+let dados=[],periodo='todos',tipo='compra',memOnly=false;
+// os dados agora vêm da nuvem (nuvem.js); o localStorage antigo só é lido uma vez, para migrar
+const $=id=>document.getElementById(id);
+const brl=n=>(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const num=v=>parseFloat(String(v).replace(',','.'))||0;
+const hoje=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const fdata=s=>s.split('-').reverse().join('/');
+// salvar(): envia para a nuvem só os registros que mudaram (a comparação é feita em nuvem.js)
+function salvar(){if(window.nuvem)window.nuvem.sync()}
+// id único mesmo se duas pessoas lançarem no mesmo milissegundo
+const novoId=()=>Date.now()*1000+Math.floor(Math.random()*1000);
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2200)}
+
+// navegação
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{Object.keys(ed).forEach(k=>{if(ed[k])cancelaEd(k)});
+ b.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'});
+ document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x===b));
+ document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===b.dataset.t));
+ render()});
+
+// período
+function inicio(){const d=new Date();d.setHours(0,0,0,0);
+ if(periodo==='semana'){d.setDate(d.getDate()-((d.getDay()+6)%7))}
+ if(periodo==='mes'){d.setDate(1)}
+ return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)}
+function noPeriodo(){if(periodo==='todos')return dados;
+ const i=inicio();return dados.filter(x=>periodo==='hoje'?x.data===hoje():x.data>=i)}
+document.querySelectorAll('#perio button').forEach(b=>b.onclick=()=>{periodo=b.dataset.p;
+ document.querySelectorAll('#perio button').forEach(x=>x.classList.toggle('on',x===b));render()});
+
+const resultado=x=>x.tipo==='acerto'?x.lucro:x.tipo==='venda'?x.total-x.extra:x.tipo==='compra'?-(x.total+x.extra):-x.total;
+
+// formulário de movimentação
+document.querySelectorAll('#tipoSeg button').forEach(b=>b.onclick=()=>{tipo=b.dataset.v;
+ document.querySelectorAll('#tipoSeg button').forEach(x=>x.classList.toggle('on',x===b));
+ $('lPessoa').textContent=tipo==='compra'?'Quem fez a compra / fornecedor':'Cliente / comprador';
+ $('salvarMov').textContent=tipo==='compra'?'Salvar compra':'Salvar venda';
+ $('salvarMov').className='btn'+(tipo==='compra'?' red':'');calcTotal()});
+function calcTotal(){const t=num($('mPeso').value)*num($('mKg').value);$('mTotal').textContent=brl(t);
+ $('mTotalBox').className='total'+(tipo==='venda'?' venda':'')}
+['mPeso','mKg'].forEach(i=>$(i).oninput=calcTotal);
+$('salvarMov').onclick=()=>{
+ const peso=num($('mPeso').value),vkg=num($('mKg').value);
+ if(peso<=0||vkg<=0){toast('Informe o peso e o valor por kg.');return}
+ if(!$('mPessoa').value.trim()){toast('Informe quem fez ou o cliente.');$('mPessoa').focus();return}
+ put({id:novoId(),tipo,data:$('mData').value||hoje(),material:$('mMat').value,peso,vkg,total:+(peso*vkg).toFixed(2),
+  pessoa:$('mPessoa').value.trim(),extra:num($('mExtra').value),obs:$('mObs').value.trim()},'mov');
+ salvar();['mPeso','mKg','mExtra','mObs'].forEach(i=>$(i).value='');calcTotal();render();
+ toast(tipo==='compra'?'Compra salva.':'Venda salva.')};
+
+// despesas gerais
+document.querySelectorAll('#quick button').forEach(b=>b.onclick=()=>{$('dDesc').value=b.textContent;$('dVal').focus()});
+$('salvarDesp').onclick=()=>{
+ const v=num($('dVal').value),d=$('dDesc').value.trim();
+ if(!d||v<=0){toast('Informe a descrição e o valor.');return}
+ put({id:novoId(),tipo:'despesa',data:$('dData').value||hoje(),material:d,peso:0,vkg:0,total:v,pessoa:$('dPessoa').value.trim(),extra:0,obs:''},'desp');
+ salvar();$('dDesc').value='';$('dVal').value='';render();toast('Despesa salva.')};
+
+$('modal').onclick=e=>{if(e.target.id==='modal')$('modal').style.display='none'};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('modal').style.display='none'});
+function ask(m,f){$('mMsg').textContent=m;const M=$('modal');M.style.display='flex';$('mNao').onclick=()=>M.style.display='none';$('mSim').onclick=()=>{M.style.display='none';f()}}
+function apagar(id){ask('Excluir este registro?',()=>{dados=dados.filter(x=>x.id!==id);Object.keys(ed).forEach(k=>{if(ed[k]===id)cancelaEd(k)});salvar();render()})}
+window.apagar=apagar;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const nomeTipo={compra:'Compra',venda:'Venda',despesa:'Despesa',acerto:'Acerto'};
+
+function linha(x){const r=resultado(x);
+ return `<tr><td data-l="Data">${fdata(x.data)}</td><td data-l="Tipo"><span class="tag ${x.tipo}">${nomeTipo[x.tipo]}</span></td><td data-l="${x.tipo==='despesa'?'Descrição':x.tipo==='acerto'?'Lote':'Material'}"><span>${esc(x.material)}${x.obs?`<br><small style="color:var(--mut)">${esc(x.obs)}</small>`:''}</span></td>
+ <td data-l="Peso">${x.peso?x.peso.toLocaleString('pt-BR')+' kg':'–'}</td><td data-l="Responsável">${esc(x.pessoa||'–')}</td><td data-l="Valor">${brl(x.total)}</td><td data-l="Extras">${x.extra?brl(x.extra):'–'}</td>
+ <td data-l="Resultado" class="${r>=0?'pos':'neg'}">${brl(r)}</td><td class="ac"><button class="x" aria-label="Editar" onclick="editar(${x.id})">✏️</button><button class="x" aria-label="Excluir" onclick="apagar(${x.id})">🗑️</button></td></tr>`}
+
+function render(){
+ // pessoas
+ const nomes=[...new Set(dados.map(x=>x.pessoa).filter(Boolean))].sort();
+ $('pessoas').innerHTML=nomes.map(n=>`<option value="${esc(n)}">`).join('');
+ // resumo
+ const p=noPeriodo();let c=0,v=0,d=0;
+ p.forEach(x=>{if(x.tipo==='compra'){c+=x.total;d+=x.extra}else if(x.tipo==='venda'){v+=x.total;d+=x.extra}else if(x.tipo==='despesa')d+=x.total});
+ const l=v-c-d;
+ $('kCompra').textContent=brl(c);$('kDesp').textContent=brl(d);$('kVenda').textContent=brl(v);$('kLucro').textContent=brl(l);
+ $('kLucroBox').className='k big '+(l>=0?'pos':'neg');
+ const est={};p.forEach(x=>{if(x.tipo==='despesa'||x.tipo==='acerto')return;const e=est[x.material]||(est[x.material]={c:0,v:0});x.tipo==='compra'?e.c+=x.peso:e.v+=x.peso});
+ const ms=Object.keys(est).sort();
+ $('estoque').innerHTML=ms.length?ms.map(m=>`<tr><td data-l="Material"><b>${esc(m)}</b></td><td data-l="Comprado (kg)">${est[m].c.toLocaleString('pt-BR')}</td><td data-l="Vendido (kg)">${est[m].v.toLocaleString('pt-BR')}</td><td data-l="Saldo (kg)"><b>${(est[m].c-est[m].v).toLocaleString('pt-BR')}</b></td></tr>`).join(''):'<tr><td colspan="4" class="empty">Nenhuma movimentação neste período.</td></tr>';
+ // despesas recentes
+ const ds=dados.filter(x=>x.tipo==='despesa').sort((a,b)=>b.id-a.id).slice(0,8);
+ $('ultDesp').innerHTML=ds.length?ds.map(x=>`<tr><td data-l="Data">${fdata(x.data)}</td><td data-l="Descrição">${esc(x.material)}</td><td data-l="Quem gastou">${esc(x.pessoa||'–')}</td><td data-l="Valor" class="neg">${brl(x.total)}</td><td class="ac"><button class="x" aria-label="Editar" onclick="editar(${x.id})">✏️</button><button class="x" aria-label="Apagar" onclick="apagar(${x.id})">🗑️</button></td></tr>`).join(''):'<tr><td class="empty">Nenhuma despesa lançada ainda. Use os atalhos acima.</td></tr>';
+ // histórico
+ const f=$('fNome').value.trim().toLowerCase(),ft=$('fTipo').value;
+ const lista=dados.filter(x=>(!f||(x.pessoa||'').toLowerCase().includes(f))&&(!ft||x.tipo===ft)).sort((a,b)=>b.data.localeCompare(a.data)||b.id-a.id);
+ $('tbody').innerHTML=lista.length?lista.map(linha).join(''):'<tr><td colspan="9" class="empty">Nenhum registro encontrado. Lance uma compra, venda ou despesa.</td></tr>';
+ const mov=lista.reduce((s,x)=>s+x.total+x.extra,0),res=lista.reduce((s,x)=>s+resultado(x),0);
+ $('pessoaCards').innerHTML=`<div class="k"><small>Total movimentado${f?' por “'+esc($('fNome').value.trim())+'”':''}</small><b>${brl(mov)}</b></div>
+ <div class="k ${res>=0?'g':'r'}"><small>Resultado dessa seleção</small><b>${brl(res)}</b></div>
+ <div class="k"><small>Registros</small><b>${lista.length}</b></div>`;
+ $('saveNote').textContent=window.statusNuvem||'Conectando…';
+}
+['fNome','fTipo'].forEach(i=>{$(i).oninput=render;$(i).onchange=render});
+
+// exportar
+function baixar(nome,conteudo,mime){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([conteudo],{type:mime}));a.download=nome;document.body.appendChild(a);a.click();a.remove()}
+$('csv').onclick=()=>{
+ if(!dados.length){toast('Nada para exportar ainda.');return}
+ const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"',n=v=>String(v).replace('.',',');
+ const cab=['Data','Tipo','Material/Descrição','Peso (kg)','Valor por kg','Valor total','Responsável','Despesas extras','Resultado','Observações'];
+ const rows=[...dados].sort((a,b)=>a.data.localeCompare(b.data)).map(x=>[fdata(x.data),nomeTipo[x.tipo],x.material,n(x.peso),n(x.vkg),n(x.total),x.pessoa,n(x.extra),n(resultado(x).toFixed(2)),x.obs].map(q).join(';'));
+ baixar('sucata-'+hoje()+'.csv','\ufeff'+[cab.map(q).join(';'),...rows].join('\r\n'),'text/csv;charset=utf-8')};
+$('bkp').onclick=()=>baixar('backup-sucata-'+hoje()+'.json',JSON.stringify({versao:2,dados,lembretes:lem},null,1),'application/json');
+$('imp').onclick=()=>$('impF').click();
+$('impF').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
+ r.onload=()=>{try{const j=JSON.parse(r.result),arr=Array.isArray(j),d=(arr?j:j.dados).filter(x=>x&&x.tipo&&x.data),l=arr?lem:(j.lembretes||[]);
+  ask('Importar '+d.length+' registros? Isso substitui os dados da nuvem em todos os aparelhos.',()=>{dados=d;lem=l;salvar();render();toast('Backup importado.')})}catch(_){toast('Arquivo de backup inválido.')}
+  e.target.value=''};r.readAsText(f)};
+$('limpar').onclick=()=>ask('Apagar TODOS os registros da nuvem? Eles somem em todos os aparelhos e isso não pode ser desfeito.',()=>{dados=[];['mov','desp','ac'].forEach(k=>{if(ed[k])cancelaEd(k)});salvar();render()});
+
+let ed={mov:0,desp:0,ac:0,lem:0},lem=[];
+function rotBtn(){$('salvarMov').textContent=ed.mov?'Salvar alterações':tipo==='compra'?'Salvar compra':'Salvar venda';
+ $('salvarDesp').textContent=ed.desp?'Salvar alterações':'Salvar despesa';
+ $('salvarAc').textContent=ed.ac?'Salvar alterações no histórico':'Salvar acerto no histórico';
+ $('addLem').textContent=ed.lem?'Salvar alterações':'Adicionar lembrete';
+ document.querySelectorAll('.cancel').forEach(b=>b.hidden=!ed[b.dataset.k])}
+// limpa o formulário e sai do modo edição
+function cancelaEd(k){ed[k]=0;
+ if(k==='mov'){['mPeso','mKg','mExtra','mObs','mPessoa'].forEach(i=>$(i).value='');$('mData').value=hoje();calcTotal()}
+ if(k==='desp'){['dDesc','dVal','dPessoa'].forEach(i=>$(i).value='');$('dData').value=hoje()}
+ if(k==='ac'){AC.forEach(i=>{const e=$(i);e.tagName==='SELECT'?e.selectedIndex=0:e.value=''});$('aPct').value=50;$('aData').value=hoje();calcAc()}
+ if(k==='lem'){['lDesc','lVal','lData'].forEach(i=>$(i).value='');$('lPri').value='n'}
+ rotBtn()}
+document.querySelectorAll('.cancel').forEach(b=>b.onclick=()=>{cancelaEd(b.dataset.k);toast('Edição cancelada.')});
+function put(item,k){if(ed[k]){item.id=ed[k];dados=dados.map(x=>x.id===item.id?item:x);ed[k]=0}else dados.push(item);rotBtn();salvar()}
+function ir(t){document.querySelector('#nav button[data-t="'+t+'"]').click()}
+function editar(id){const x=dados.find(y=>y.id===id);if(!x)return;
+ if(x.tipo==='despesa'){ir('desp');$('dData').value=x.data;$('dDesc').value=x.material;$('dVal').value=x.total;$('dPessoa').value=x.pessoa;ed.desp=id}
+ else if(x.tipo==='acerto'){ir('ac');Object.keys(x.ac).forEach(k=>$(k).value=x.ac[k]);calcAc();ed.ac=id}
+ else{ir('mov');document.querySelector('#tipoSeg button[data-v="'+x.tipo+'"]').click();
+  if(![...$('mMat').options].some(o=>o.value===x.material))$('mMat').add(new Option(x.material));
+  $('mData').value=x.data;$('mMat').value=x.material;$('mPeso').value=x.peso;$('mKg').value=x.vkg;$('mPessoa').value=x.pessoa;$('mExtra').value=x.extra||'';$('mObs').value=x.obs;calcTotal();ed.mov=id}
+ rotBtn();window.scrollTo(0,0)}
+
+// acerto de sociedade
+const AC=['aDesc','aData','aSocio','aCompra','aPgC','aDesp','aPgD','aVenda','aRec','aPct'];
+function calcAc(){const C=num($('aCompra').value),D=num($('aDesp').value),V=num($('aVenda').value);
+ let pp=$('aPct').value===''?50:num($('aPct').value);pp=Math.min(100,Math.max(0,pp));const p=pp/100,s=1-p;
+ const soc=$('aSocio').value.trim()||'Sócio',L=V-C-D;
+ const gS=($('aPgC').value==='socio'?C:0)+($('aPgD').value==='socio'?D:0);
+ const tr=+(gS+L*s-($('aRec').value==='socio'?V:0)).toFixed(2),paga=tr>0;
+ $('aLucro').textContent=brl(L);$('aLucroBox').className='k big '+(L>=0?'pos':'neg');
+ $('aPai').textContent=brl(L*p);$('aSoc').textContent=brl(L*s);
+ $('aPaiL').textContent='Lucro do Meu pai ('+pp+'%)';$('aSocL').textContent='Lucro de '+soc+' ('+(100-pp)+'%)';
+ const msg=tr===0?'Nada a transferir':paga?'Meu pai transfere para '+soc:soc+' transfere para o Meu pai';
+ $('aTransf').className='total'+(paga?'':' venda');$('aTransfT').textContent=msg;$('aTransfV').textContent=brl(Math.abs(tr));
+ const nome=v=>v==='pai'?'Meu pai':soc,d=$('aData').value;
+ const txt=`*ACERTO: ${$('aDesc').value||'Lote'}*${d?' ('+fdata(d)+')':''}
+Venda: ${brl(V)} (recebido por ${nome($('aRec').value)})
+Compra: ${brl(C)} (pago por ${nome($('aPgC').value)})
+Despesas: ${brl(D)} (pago por ${nome($('aPgD').value)})
+Lucro líquido: ${brl(L)}
+Divisão: Meu pai ${pp}% = ${brl(L*p)} | ${soc} ${100-pp}% = ${brl(L*s)}
+${soc} gastou ${brl(gS)} do próprio bolso
+*${msg}: ${brl(Math.abs(tr))}*
+Conta: quem gastou recebe o que gastou de volta + a sua parte do lucro. Confere?`;
+ $('aResumo').value=txt;$('aWa').href='https://wa.me/?text='+encodeURIComponent(txt);return{L,tr}}
+AC.forEach(k=>$(k).addEventListener('input',calcAc));
+$('salvarAc').onclick=()=>{const V=num($('aVenda').value);if(!$('aDesc').value.trim()||V<=0){toast('Informe a descrição e o valor da venda.');return}
+ const r=calcAc();put({id:novoId(),tipo:'acerto',data:$('aData').value||hoje(),material:$('aDesc').value.trim(),peso:0,vkg:0,total:V,pessoa:$('aSocio').value.trim()||'Sócio',extra:0,lucro:r.L,obs:'Transferência: '+brl(Math.abs(r.tr)),ac:Object.fromEntries(AC.map(k=>[k,$(k).value]))},'ac');render();toast('Acerto salvo no histórico.')};
+$('copiar').onclick=async()=>{const t=$('aResumo');try{await navigator.clipboard.writeText(t.value)}catch(e){t.select();try{document.execCommand('copy')}catch(_){}}toast('Resumo copiado.')};
+
+// lembretes
+$('addLem').onclick=()=>{const d=$('lDesc').value.trim();if(!d){toast('Escreva o que fazer ou quem pagar.');return}
+ const novo={desc:d,val:num($('lVal').value),data:$('lData').value,urg:$('lPri').value==='u'};
+ if(ed.lem){lem=lem.map(x=>x.id===ed.lem?{...x,...novo}:x);toast('Lembrete atualizado.')}
+ else{lem.push({id:novoId(),...novo,done:false});toast('Lembrete adicionado.')}
+ cancelaEd('lem');salvar();render()};
+function editLem(id){const x=lem.find(y=>y.id===id);if(!x)return;
+ $('lDesc').value=x.desc;$('lVal').value=x.val||'';$('lData').value=x.data||'';$('lPri').value=x.urg?'u':'n';
+ ed.lem=id;rotBtn();window.scrollTo({top:0,behavior:'smooth'});$('lDesc').focus()}
+function alterna(id){const x=lem.find(y=>y.id===id);if(!x)return;x.done=!x.done;salvar();render();
+ // pagou algo com valor? oferece lançar como despesa para entrar no lucro
+ if(x.done&&x.val>0)ask('Lançar '+brl(x.val)+' ("'+x.desc+'") como despesa geral de hoje?',()=>{
+  dados.push({id:novoId(),tipo:'despesa',data:hoje(),material:x.desc,peso:0,vkg:0,total:x.val,pessoa:'',extra:0,obs:'Lembrete pago'});
+  salvar();render();toast('Despesa lançada.')})}
+function delLem(id){ask('Excluir este lembrete?',()=>{lem=lem.filter(x=>x.id!==id);if(ed.lem===id)cancelaEd('lem');salvar();render()})}
+function renderExtra(){const h=hoje(),pend=lem.filter(x=>!x.done),venc=pend.filter(x=>x.data&&x.data<=h);
+ const atras=pend.filter(x=>x.data&&x.data<h).length,hj=venc.length-atras,n=pend.length;
+ $('alerta').innerHTML=n?`<div class="alert ${venc.length?'hot':''}"><span>${n} lembrete${n>1?'s':''} pendente${n>1?'s':''}${hj?' · '+hj+' para hoje':''}${atras?' · '+atras+' atrasado'+(atras>1?'s':''):''}</span><button class="btn sm" onclick="ir('lem')">Ver lembretes</button></div>`:'';
+ const item=x=>{const at=!x.done&&x.data&&x.data<h;
+  return `<div class="lem ${x.urg?'urg':''} ${x.done?'ok':''}"><div><b>${esc(x.desc)}</b>${x.val?' · '+brl(x.val):''}<br><small style="color:var(--mut)">${x.data?'Previsto: '+fdata(x.data):'Sem data'} · ${x.urg?'Urgente':'Normal'}${at?' · Atrasado':x.data===h&&!x.done?' · Hoje':''}</small></div><div style="display:flex;gap:6px;align-items:center"><button class="btn sm" style="${x.done?'background:var(--navy)':''}" onclick="alterna(${x.id})">${x.done?'Reabrir':'Marcar como concluído / pago'}</button><button class="x" aria-label="Editar" onclick="editLem(${x.id})">✏️</button><button class="x" aria-label="Excluir" onclick="delLem(${x.id})">🗑️</button></div></div>`};
+ const ord=[...pend].sort((a,b)=>(b.urg-a.urg)||(a.data||'9').localeCompare(b.data||'9'));
+ $('lemP').innerHTML=ord.length?ord.map(item).join(''):'<div class="empty">Nenhum lembrete pendente. Adicione um acima.</div>';
+ $('lemC').innerHTML=lem.filter(x=>x.done).map(item).join('')||'<div class="empty">Nada concluído ainda.</div>'}
+const _r=render;render=function(){_r();renderExtra()};
+window.app={get dados(){return dados},set dados(v){dados=v},get lem(){return lem},set lem(v){lem=v},
+ render:()=>render(),toast:t=>toast(t),ask:(m,f)=>ask(m,f),
+ limpaEdicoes:()=>Object.keys(ed).forEach(k=>{if(ed[k])cancelaEd(k)})};
+
+// ===== Funcionamento sem internet (PWA) =====
+function statusRede(){document.body.classList.toggle('off',!navigator.onLine)}
+addEventListener('online',()=>{statusRede();toast('Internet voltou.')});
+addEventListener('offline',()=>{statusRede();toast('Sem internet. Pode continuar usando normalmente.')});
+statusRede();
+// pede ao navegador para não apagar os dados quando faltar espaço
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol!=='file:'){
+ let recarregando=false;
+ let pediu=false;
+ // só recarrega quando a pessoa pediu a atualização (na 1ª instalação o SW assume a página sem precisar recarregar)
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!pediu||recarregando)return;recarregando=true;location.reload()});
+ const avisa=sw=>{$('atualiza').innerHTML='<div class="alert"><span>Nova versão do app disponível.</span><button class="btn sm" id="btnAtu">Atualizar agora</button></div>';
+  $('btnAtu').onclick=()=>{pediu=true;sw.postMessage('atualizar')}};
+ navigator.serviceWorker.register('sw.js').then(reg=>{
+  if(reg.waiting&&navigator.serviceWorker.controller)avisa(reg.waiting);
+  const segue=n=>{if(!n)return;const ok=()=>{if(n.state==='installed'||n.state==='activated'){navigator.serviceWorker.controller&&n.state==='installed'?avisa(n):toast('Pronto! O app já funciona sem internet.');return true}};
+   if(!ok())n.addEventListener('statechange',function f(){if(ok())n.removeEventListener('statechange',f)})};
+  if(!navigator.serviceWorker.controller)segue(reg.installing||reg.waiting||reg.active);
+  reg.addEventListener('updatefound',()=>segue(reg.installing));
+  // procura versão nova sempre que o app volta para a tela
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&navigator.onLine)reg.update().catch(()=>{})});
+ }).catch(()=>{});
+}
+$('mData').value=hoje();$('dData').value=hoje();$('aData').value=hoje();$('salvarMov').className='btn red';calcTotal();calcAc();rotBtn();render();
+// se o Firebase não carregar (ex.: 1ª abertura sem internet), avisa em vez de ficar em "Carregando…"
+setTimeout(()=>{if(!window.nuvem&&$('lMsg').textContent==='Carregando…')$('lMsg').textContent='Não foi possível carregar. Na primeira vez, abra o app com internet.'},10000);
+</script>
+<script type="module" src="nuvem.js"></script>
+</body>
+</html>
